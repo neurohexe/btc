@@ -258,7 +258,7 @@
     };
     scope.addEventListener('change', load);
     q.addEventListener('input', debounce(load, 400));
-    const formLink = el('a', { class: 'btn ghost', href: 'zayavka.html?office=' + encodeURIComponent(session.officeId), target: '_blank', text: 'Форма для сотрудников' });
+    const formLink = el('a', { class: 'btn ghost', href: window.TMC_FORM_URL || 'zayavka.html?office=' + encodeURIComponent(session.officeId), target: '_blank', text: 'Форма для сотрудников' });
     main.replaceChildren(head('Заявки', 'Новые сверху. Действия здесь и кнопки в Telegram — одно и то же.', formLink),
       el('div', { class: 'toolbar' }, scope, q), list);
     await load();
