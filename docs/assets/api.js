@@ -11,6 +11,8 @@
     const o = office(officeId);
     if (!o) throw new Error('Офис не найден. Проверьте ссылку.');
     if (/ВСТАВЬТЕ/.test(o.api)) throw new Error('Для офиса «' + o.name + '» не указан адрес скрипта (файл offices.js).');
+    // Сайт открыт прямо из Apps Script (корпоративный Google, доступ только внутри домена): вызов без fetch
+    if (window.TMC_GAS) return gasCall(Object.assign({ action }, body || {}));
     let res;
     try {
       res = await fetch(o.api, { method: 'POST', body: JSON.stringify(Object.assign({ action }, body || {})) });
@@ -23,6 +25,20 @@
     }
     if (!j.ok) { const err = new Error(j.error || 'Ошибка'); err.auth = !!j.auth; throw err; }
     return j.data;
+  }
+
+  function gasCall(payload) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(text => {
+          let j;
+          try { j = JSON.parse(text); } catch (e) { reject(new Error('Таблица офиса ответила не так, как ожидалось.')); return; }
+          if (!j.ok) { const err = new Error(j.error || 'Ошибка'); err.auth = !!j.auth; reject(err); return; }
+          resolve(j.data);
+        })
+        .withFailureHandler(e => reject(new Error((e && e.message) || 'Нет связи с таблицей офиса.')))
+        .siteCall(JSON.stringify(payload));
+    });
   }
 
   const store = {
